@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<body>
+<button onclick="connect()">Start Call</button>
+
+<script>
+let ws;
+let recorder;
+
+async function connect() {
+    ws = new WebSocket("ws://127.0.0.1:8000/ws");
+
+    ws.onopen = async () => {
+        console.log("Connected");
+
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        recorder = new MediaRecorder(stream);
+
+        recorder.ondataavailable = (event) => {
+            if (event.data.size > 0) {
+                ws.send(event.data);
+            }
+        };
+
+        recorder.start(1000);
+    };
+
+    ws.onmessage = async (event) => {
+        if (typeof event.data === "string") {
+            console.log(event.data);
+        } else {
+            const blob = new Blob([event.data]);
+            const audio = new Audio(URL.createObjectURL(blob));
+            audio.play();
+        }
+    };
+}
+</script>
+</body>
+</html>
